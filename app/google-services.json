@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "70491079124",
+    "project_id": "expensetrackerandroidapp-400f8",
+    "storage_bucket": "expensetrackerandroidapp-400f8.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:70491079124:android:c809299fb5c769b61a5641",
+        "android_client_info": {
+          "package_name": "com.example.expensetrackerandroidapp"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyDnsbkq9zqk4d-ygZpR-8nrCwDhmd5Dv-A"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

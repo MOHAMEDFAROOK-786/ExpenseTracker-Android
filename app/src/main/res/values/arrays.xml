@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string-array name="categories">
+        <item>Food</item><item>Rent</item><item>Travel</item><item>Shopping</item>
+        <item>Bills</item><item>Healthcare</item><item>Entertainment</item><item>Education</item>
+    </string-array>
+    <string-array name="category_filters">
+        <item>All Categories</item><item>Food</item><item>Rent</item><item>Travel</item>
+        <item>Shopping</item><item>Bills</item><item>Healthcare</item><item>Education</item>
+    </string-array>
+    <string-array name="date_filters">
+        <item>This Month</item><item>Today</item><item>This Week</item><item>Last Month</item>
+    </string-array>
+    <string-array name="payment_methods">
+        <item>UPI</item><item>Cash</item><item>Card</item><item>Bank Transfer</item>
+    </string-array>
+    <string-array name="report_months">
+        <item>This Month</item><item>Last Month</item><item>Last 3 Months</item>
+    </string-array>
+</resources>

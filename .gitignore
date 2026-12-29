@@ -1,0 +1,24 @@
+# Gradle
+.gradle/
+app/build/
+**/build/
+
+# Local configuration
+local.properties
+
+# IDE
+.idea/
+*.iml
+
+# Crash logs
+hs_err_pid*
+replay_pid*
+
+# Android generated files
+.externalNativeBuild/
+.cxx/
+
+# Signing credentials
+*.jks
+*.keystore
+keystore.properties
