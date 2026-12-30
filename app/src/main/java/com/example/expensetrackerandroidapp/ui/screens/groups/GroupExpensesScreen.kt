@@ -1,5 +1,8 @@
 package com.example.expensetrackerandroidapp.ui.screens.groups
 
+import android.content.Intent
+import android.net.Uri
+import android.os.Build
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
@@ -31,26 +34,29 @@ import com.example.expensetrackerandroidapp.data.remote.GroupSettlementResponse
 import kotlinx.coroutines.delay
 import kotlin.time.Duration.Companion.milliseconds
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
+import androidx.compose.ui.platform.LocalContext
+import java.util.Locale
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun GroupExpensesScreen(
     groupId: String,
     onBack: () -> Unit,
-    openSettlementDetails: Boolean = false
+    openSettlementDetails: Boolean = false,
 ) {
     val groups by GroupRepository.groups.collectAsState()
     val allExpenses by GroupExpenseRepository.expenses.collectAsState()
-    val group = groups.firstOrNull { it.id == groupId }
-    val expenses = allExpenses.filter { it.groupId == groupId }.sortedByDescending { it.createdAt }
-    var showAdd by remember { mutableStateOf(false) }
+    val group = groups.firstOrNull { (id) -> id == groupId }
+    val expenses = allExpenses.asSequence().filter { exp -> exp.groupId == groupId }.sortedByDescending { exp -> exp.createdAt }.toList()
+    var showAdd by remember { mutableStateOf(value = false) }
     var selectedActivityFilter by remember { mutableStateOf("All") }
-    var showSettlementDetails by remember { mutableStateOf(openSettlementDetails) }
-    var showMemberBalanceDetails by remember { mutableStateOf(false) }
+    var showSettlementDetails by remember { mutableStateOf(value = openSettlementDetails) }
+    var showMemberBalanceDetails by remember { mutableStateOf(value = false) }
     val currentUserId by ProfileRepository.userId.collectAsState()
     val scope = rememberCoroutineScope()
-    var isLoading by remember { mutableStateOf(false) }
-    var isRefreshing by remember { mutableStateOf(false) }
+    val context = LocalContext.current
+    var isLoading by remember { mutableStateOf(value = false) }
+    var isRefreshing by remember { mutableStateOf(value = false) }
     var actionError by remember { mutableStateOf("") }
     var actionMessage by remember { mutableStateOf("") }
     var recordedSettlements by remember {
@@ -60,6 +66,13 @@ fun GroupExpensesScreen(
     LaunchedEffect(groupId) {
         isLoading = true
         actionError = ""
+
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+            GroupRepository.refresh()
+                .onFailure { error ->
+                    actionError = ApiErrorHandler.getErrorMessage(error)
+                }
+        }
 
         GroupExpenseRepository.refreshFromServer(groupId)
             .onFailure { error ->
@@ -120,13 +133,14 @@ fun GroupExpensesScreen(
                             style = MaterialTheme.typography.titleMedium,
                         )
                         Text(
-                            "Shared group activity", style = MaterialTheme.typography.labelSmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                            "Shared group activity",
+                            style = MaterialTheme.typography.labelSmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
                     }
                 },
                 navigationIcon = { TextButton(onClick = onBack) { Text("Back") } },
-                colors = TopAppBarDefaults.topAppBarColors(containerColor = MaterialTheme.colorScheme.background)
+                colors = TopAppBarDefaults.topAppBarColors(containerColor = MaterialTheme.colorScheme.background),
             )
         },
         floatingActionButton = {
@@ -159,14 +173,14 @@ fun GroupExpensesScreen(
                     confirmedSettlements = recordedSettlements
                 )
                 .filter { balance ->
-                    abs(balance.totalPaid) > 0.005 ||
-                            abs(balance.totalShare) > 0.005 ||
-                            abs(balance.netBalance) > 0.005
+                    (abs(balance.totalPaid) > 0.005) ||
+                            (abs(balance.totalShare) > 0.005) ||
+                            (abs(balance.netBalance) > 0.005)
                 }
             val filteredExpenses = when (selectedActivityFilter) {
                 "Paid by You" -> expenses.filter {
-                    it.paidBy == "You" ||
-                            it.payerContributions.containsKey("You")
+                    (it.paidBy == "You") ||
+                            (it.payerContributions.containsKey("You"))
                 }
 
                 "Your Share" -> expenses.filter {
@@ -274,7 +288,8 @@ fun GroupExpensesScreen(
                                     .fillMaxWidth()
                                     .clickable {
                                         showSettlementDetails = !showSettlementDetails
-                                    },
+                                    }
+                                    .padding(vertical = 6.dp),
                                 verticalAlignment = Alignment.CenterVertically,
                                 horizontalArrangement = Arrangement.SpaceBetween
                             ) {
@@ -323,23 +338,27 @@ fun GroupExpensesScreen(
                                         )
 
                                         settlements.forEach { settlement ->
-                                            Row(
+
+                                            Spacer(modifier = Modifier.height(8.dp))
+
+                                            Column(
                                                 modifier = Modifier.fillMaxWidth(),
-                                                verticalAlignment = Alignment.CenterVertically
+                                                verticalArrangement = Arrangement.spacedBy(8.dp)
                                             ) {
-                                                Column(
-                                                    modifier = Modifier.weight(1f),
-                                                    verticalArrangement = Arrangement.spacedBy(3.dp)
+
+                                                // First line: Payer, receiver and amount
+                                                Row(
+                                                    modifier = Modifier.fillMaxWidth(),
+                                                    verticalAlignment = Alignment.CenterVertically
                                                 ) {
                                                     Row(
+                                                        modifier = Modifier.weight(1f),
                                                         verticalAlignment = Alignment.CenterVertically,
-                                                        horizontalArrangement = Arrangement.spacedBy(
-                                                            8.dp
-                                                        )
+                                                        horizontalArrangement = Arrangement.spacedBy(4.dp)
                                                     ) {
                                                         GroupMemberIdentity(
-                                                            groupId,
-                                                            settlement.from
+                                                            groupId = groupId,
+                                                            memberKey = settlement.from
                                                         )
 
                                                         Text(
@@ -348,27 +367,26 @@ fun GroupExpensesScreen(
                                                             color = MaterialTheme.colorScheme.onSurfaceVariant
                                                         )
 
-                                                        GroupMemberIdentity(groupId, settlement.to)
+                                                        GroupMemberIdentity(
+                                                            groupId = groupId,
+                                                            memberKey = settlement.to
+                                                        )
                                                     }
-                                                    Text(
-                                                        "Suggested settlement",
-                                                        style = MaterialTheme.typography.labelSmall,
-                                                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                                                    )
-                                                }
 
-                                                Column(
-                                                    horizontalAlignment = Alignment.End,
-                                                    verticalArrangement = Arrangement.spacedBy(4.dp)
-                                                ) {
                                                     Text(
                                                         "₹${"%.2f".format(settlement.amount)}",
                                                         style = MaterialTheme.typography.titleMedium,
                                                         color = MaterialTheme.colorScheme.primary,
                                                         fontWeight = FontWeight.Bold
                                                     )
+                                                }
 
-                                                    if (settlement.from == "You") {
+                                                // Second line: Equal-width action buttons
+                                                if (settlement.from == "You") {
+                                                    Row(
+                                                        modifier = Modifier.fillMaxWidth(),
+                                                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                                                    ) {
                                                         TextButton(
                                                             onClick = {
                                                                 val receiverId =
@@ -388,90 +406,143 @@ fun GroupExpensesScreen(
                                                                             amount = settlement.amount
                                                                         ).onSuccess {
                                                                             actionError = ""
+                                                                            successMessage =
+                                                                                "Settlement sent successfully!"
 
                                                                             GroupSettlementRepository.getSettlements(
                                                                                 groupId
                                                                             )
-                                                                                .onSuccess {
-                                                                                    recordedSettlements =
-                                                                                        it
-                                                                                }
-                                                                                .onFailure {
-                                                                                    actionError =
-                                                                                        ApiErrorHandler.getErrorMessage(
-                                                                                            it
-                                                                                        )
-                                                                                }
-                                                                        }.onFailure {
-                                                                            actionError =
-                                                                                ApiErrorHandler.getErrorMessage(
-                                                                                    it
-                                                                                )
-                                                                        }
-                                                                    }
-                                                                }
-                                                            }
-                                                        ) {
-                                                            Text("Settle Up")
-                                                        }
-                                                    }
-
-                                                    if (settlement.to == "You") {
-                                                        TextButton(
-                                                            onClick = {
-                                                                actionError = ""
-                                                                actionMessage = ""
-                                                                val debtorId =
-                                                                    GroupRepository.getMemberUserId(
-                                                                        groupId,
-                                                                        settlement.from
-                                                                    )
-
-                                                                if (debtorId == null) {
-                                                                    actionError =
-                                                                        "Unable to identify the member."
-                                                                } else {
-                                                                    scope.launch {
-                                                                        GroupSettlementRepository.sendPaymentReminder(
-                                                                            groupId = groupId,
-                                                                            debtorUserId = debtorId
-                                                                        ).onSuccess {
-                                                                            actionError = ""
-//                                                                            actionMessage =
-//                                                                                "Payment reminder sent successfully!"
-                                                                            successMessage="Payment reminder sent successfully!"
-
-
-                                                                        }.onFailure {
+//
+                                                                        }.onFailure { error ->
                                                                             actionMessage = ""
                                                                             successMessage = ""
+
                                                                             actionError =
-                                                                                ApiErrorHandler.getErrorMessage(
-                                                                                    it
-                                                                                )
+                                                                                ApiErrorHandler.getErrorMessage(error)
                                                                         }
                                                                     }
+
                                                                 }
-                                                            }
+                                                            },
+                                                            modifier = Modifier.weight(1f)
                                                         ) {
-                                                            Text("Remind")
+                                                            Text("Settle Up", maxLines = 1)
+                                                        }
+
+                                                        OutlinedButton(
+                                                            onClick = {
+                                                                actionError = ""
+
+                                                                // Get the receiving member's details
+                                                                val receiver = GroupRepository.getMemberInfo(
+                                                                    groupId,
+                                                                    settlement.to
+                                                                )
+
+                                                                val upiId = receiver?.upiId?.trim()
+
+                                                                if (upiId.isNullOrBlank()) {
+                                                                    successMessage =
+                                                                        "This member hasn't added a UPI ID yet."
+                                                                } else {
+                                                                    val amount = String.format(
+                                                                        Locale.US,
+                                                                        "%.2f",
+                                                                        settlement.amount
+                                                                    )
+
+                                                                    val upiUri = Uri.Builder()
+                                                                        .scheme("upi")
+                                                                        .authority("pay")
+                                                                        .appendQueryParameter("pa", upiId)
+                                                                        .appendQueryParameter(
+                                                                            "pn",
+                                                                            receiver.fullName.ifBlank { settlement.to }
+                                                                        )
+                                                                        .appendQueryParameter("am", amount)
+                                                                        .appendQueryParameter("cu", "INR")
+                                                                        .appendQueryParameter(
+                                                                            "tn",
+                                                                            "ExpensTrack settlement"
+                                                                        )
+                                                                        .build()
+
+                                                                    val intent = Intent(
+                                                                        Intent.ACTION_VIEW,
+                                                                        upiUri
+                                                                    )
+
+                                                                    try {
+                                                                        context.startActivity(
+                                                                            Intent.createChooser(
+                                                                                intent,
+                                                                                "Choose payment app"
+                                                                            )
+                                                                        )
+                                                                    } catch (_: Exception) {
+                                                                        actionError =
+                                                                            "No compatible payment app found."
+                                                                    }
+                                                                }
+                                                            },
+                                                            modifier = Modifier.weight(1f)
+                                                        ) {
+                                                            Text("Pay", maxLines = 1)
                                                         }
                                                     }
                                                 }
-                                            }
-                                            if (successMessage.isNotBlank()) {
-                                                Surface(
-                                                    modifier = Modifier.fillMaxWidth(),
-                                                    shape = RoundedCornerShape(10.dp),
-                                                    color = Color(0xFF2E7D32)
-                                                ) {
-                                                    Text(
-                                                        text = successMessage,
-                                                        color = Color.White,
-                                                        fontWeight = FontWeight.SemiBold,
-                                                        style = MaterialTheme.typography.bodyMedium,
-                                                        modifier = Modifier.padding(14.dp)
-                                                    )
+
+                                                if (settlement.to == "You") {
+                                                    TextButton(
+                                                        onClick = {
+                                                            actionError = ""
+                                                            actionMessage = ""
+
+                                                            val debtorId =
+                                                                GroupRepository.getMemberUserId(
+                                                                    groupId,
+                                                                    settlement.from
+                                                                )
+
+                                                            if (debtorId == null) {
+                                                                actionError = "Unable to identify the member."
+                                                            } else {
+                                                                scope.launch {
+                                                                    GroupSettlementRepository.sendPaymentReminder(
+                                                                        groupId = groupId,
+                                                                        debtorUserId = debtorId
+                                                                    ).onSuccess {
+                                                                        actionError = ""
+                                                                        successMessage =
+                                                                            "Payment reminder sent successfully!"
+                                                                    }.onFailure {
+                                                                        actionMessage = ""
+                                                                        successMessage = ""
+                                                                        actionError =
+                                                                            ApiErrorHandler.getErrorMessage(it)
+                                                                    }
+                                                                }
+                                                            }
+                                                        }
+                                                    ) {
+                                                        Text("Remind")
+                                                    }
+                                                }
+
+                                                if (successMessage.isNotBlank()) {
+                                                    Surface(
+                                                        modifier = Modifier.fillMaxWidth(),
+                                                        shape = RoundedCornerShape(10.dp),
+                                                        color = Color(0xFF2E7D32)
+                                                    ) {
+                                                        Text(
+                                                            text = successMessage,
+                                                            color = Color.White,
+                                                            fontWeight = FontWeight.SemiBold,
+                                                            style = MaterialTheme.typography.bodyMedium,
+                                                            modifier = Modifier.padding(14.dp)
+                                                        )
+                                                    }
                                                 }
                                             }
 
@@ -482,17 +553,37 @@ fun GroupExpensesScreen(
                                     }
                                 }
 
+                                var showRecordedSettlementDetails by remember {
+                                    mutableStateOf(false)
+                                }
+
                                 if (recordedSettlements.isNotEmpty()) {
                                     Spacer(modifier = Modifier.height(8.dp))
 
-                                    Text(
-                                        "RECORDED SETTLEMENTS",
-                                        style = MaterialTheme.typography.labelSmall,
-                                        color = MaterialTheme.colorScheme.secondary,
-                                        fontWeight = FontWeight.Bold
-                                    )
+                                    Row(
+                                        modifier = Modifier
+                                            .fillMaxWidth()
+                                            .clickable {
+                                                showRecordedSettlementDetails = !showRecordedSettlementDetails
+                                            },
+                                        horizontalArrangement = Arrangement.SpaceBetween,
+                                        verticalAlignment = Alignment.CenterVertically
+                                    ) {
+                                        Text(
+                                            "RECORDED SETTLEMENTS",
+                                            style = MaterialTheme.typography.labelSmall,
+                                            color = MaterialTheme.colorScheme.secondary,
+                                            fontWeight = FontWeight.Bold
+                                        )
 
-                                    recordedSettlements.forEach { settlement ->
+                                        Text(
+                                            if (showRecordedSettlementDetails) "⌃" else "⌄",
+                                            color = MaterialTheme.colorScheme.secondary
+                                        )
+                                    }
+
+                                    if (showRecordedSettlementDetails) {
+                                        recordedSettlements.forEach { settlement ->
                                         Column(
                                             modifier = Modifier.fillMaxWidth(),
                                             verticalArrangement = Arrangement.spacedBy(5.dp)
@@ -530,7 +621,7 @@ fun GroupExpensesScreen(
                                                         fontWeight = FontWeight.Bold
                                                     )
 
-                                                    if (settlement.receivedByUserId == currentUserId && settlement.status == "PENDING") {
+                                                    if ((settlement.receivedByUserId == currentUserId) && (settlement.status == "PENDING")) {
                                                         Row(
                                                             horizontalArrangement = Arrangement.spacedBy(
                                                                 8.dp
@@ -612,6 +703,7 @@ fun GroupExpensesScreen(
                                                     }
                                                 }
                                             }
+                                        }
                                         }
 
                                         HorizontalDivider(
@@ -1039,7 +1131,7 @@ fun GroupExpensesScreen(
                                             color = MaterialTheme.colorScheme.onSurfaceVariant
                                         )
                                         Text(
-                                            "${expense.shares.size}",
+                                            expense.shares.size.toString(),
                                             style = MaterialTheme.typography.bodySmall,
                                             fontWeight = FontWeight.SemiBold
                                         )
@@ -1098,8 +1190,8 @@ fun GroupExpensesScreen(
                                 color = MaterialTheme.colorScheme.outline.copy(alpha = 0.25f)
                             )
                             if (
-                                expense.createdByUserId != null &&
-                                expense.createdByUserId == currentUserId
+                                (expense.createdByUserId != null) &&
+                                (expense.createdByUserId == currentUserId)
                             ) {
                                 // Delete action
 
@@ -1137,23 +1229,22 @@ fun GroupExpensesScreen(
         if (showAdd && (group != null)) {
             AddGroupExpenseDialog(
                 group = group,
-                onDismiss = { showAdd = false },
-                onSave = { request ->
-                    val result = GroupExpenseRepository.createOnServer(
-                        group.id,
-                        request
-                    )
+                onDismiss = { showAdd = false }
+            ) { request ->
+                val result = GroupExpenseRepository.createOnServer(
+                    group.id,
+                    request
+                )
 
-                    result.onSuccess {
-                        actionError = ""
-                    }
-                        .onFailure { error ->
-                            actionError = ApiErrorHandler.getErrorMessage(error)
-                        }
-
-                    result
+                result.onSuccess {
+                    actionError = ""
                 }
-            )
+                    .onFailure { error ->
+                        actionError = ApiErrorHandler.getErrorMessage(error)
+                    }
+
+                result
+            }
         }
     }
 }
@@ -1177,7 +1268,7 @@ private fun AddGroupExpenseDialog(
     var selected by remember { mutableStateOf(people.toSet()) }
     var values by remember { mutableStateOf(people.associateWith { "" }) }
     var error by remember { mutableStateOf("") }
-    var isSaving by remember { mutableStateOf(false) }
+    var isSaving by remember { mutableStateOf(value = false) }
     val dialogScope = rememberCoroutineScope()
 
     val participants = people.filter { it in selected }
@@ -1367,8 +1458,9 @@ private fun AddGroupExpenseDialog(
             }
         },
         confirmButton = {
-            Button(onClick = {
-                val amount = amountText.toDoubleOrNull()
+            Button(
+                onClick = {
+                    val amount = amountText.toDoubleOrNull()
                 val chosen = people.filter { it in selected }
                 val rawValues = chosen.associateWith { values[it].orEmpty().toDoubleOrNull() }
                 when {
@@ -1421,8 +1513,8 @@ private fun AddGroupExpenseDialog(
 
                                 val payerContributions = selectedPayerNames
                                     .zip(validPayerIds)
-                                    .associate { (person, userId) ->
-                                        userId to (payerValues[person]!!.toDouble())
+                                    .associateBy({ (_, userId) -> userId }) { (person, _) ->
+                                        payerValues[person]!!.toDouble()
                                     }
 
                                 val participantIds = chosen.map { person ->
@@ -1445,10 +1537,11 @@ private fun AddGroupExpenseDialog(
                                     SplitMode.EQUAL -> emptyMap()
 
                                     SplitMode.CUSTOM,
-                                    SplitMode.PERCENTAGE -> chosen.associate { person ->
-                                        val userId = participantIdMap[person] ?: return@onSuccess
-                                        userId to (entered[person] ?: 0.0)
-                                    }
+                                    SplitMode.PERCENTAGE ->
+                                        chosen.associate { person ->
+                                            val userId = participantIdMap[person] ?: return@onSuccess
+                                            userId to (entered[person] ?: 0.0)
+                                        }
                                 }
 
                                 val request = GroupExpenseCreateRequest(
