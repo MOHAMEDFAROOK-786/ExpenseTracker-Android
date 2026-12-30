@@ -25,7 +25,8 @@ data class GroupMemberInfo(
     val fullName: String,
     val email: String,
     val phoneNumber: String?,
-    val role: String
+    val role: String,
+    val upiId: String? = null
 ) {
     val label: String
         get() = phoneNumber?.takeIf { it.isNotBlank() } ?: email
@@ -182,7 +183,8 @@ object GroupRepository {
                 fullName = member.fullName,
                 email = member.email,
                 phoneNumber = member.phoneNumber,
-                role = member.role
+                role = member.role,
+                upiId = member.upiId
             )
         }
 
@@ -192,7 +194,8 @@ object GroupRepository {
                 fullName = member.fullName,
                 email = member.email,
                 phoneNumber = member.phoneNumber,
-                role = member.role
+                role = member.role,
+                upiId = member.upiId
             )
         }
 
@@ -245,6 +248,15 @@ object GroupRepository {
         }
     }
 
+    fun getMemberPhoneNumber(
+        groupId: String,
+        memberKey: String
+    ): String? {
+        return getMemberInfo(groupId, memberKey)
+            ?.phoneNumber
+            ?.filter { it.isDigit() }
+            ?.takeIf { it.length == 12 && it.startsWith("91") }
+    }
     fun getMemberDisplayName(
         groupId: String,
         memberKey: String
@@ -613,6 +625,7 @@ object GroupRepository {
                         put("email", member.email)
                         put("phoneNumber", member.phoneNumber ?: "")
                         put("role", member.role)
+                        put("upiId", member.upiId ?: "")
                     }
                 )
             }
@@ -660,7 +673,9 @@ object GroupRepository {
                         email = member.optString("email"),
                         phoneNumber = member.optString("phoneNumber")
                             .takeIf { value -> value.isNotBlank() },
-                        role = member.optString("role")
+                        role = member.optString("role"),
+                        upiId = member.optString("upiId")
+                            .takeIf { it.isNotBlank() }
                     )
                 }
 

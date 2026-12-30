@@ -56,7 +56,8 @@ fun ProfileScreen(onBack: () -> Unit, onCategories: () -> Unit, onLogout: () -> 
                     ProfileRepository.update(
                         name = user.fullName,
                         email = user.email,
-                        phone = user.phoneNumber
+                        phone = user.phoneNumber,
+                        upiId = user.upiId ?: ""
                     )
                 }
             }
@@ -83,7 +84,8 @@ fun ProfileScreen(onBack: () -> Unit, onCategories: () -> Unit, onLogout: () -> 
                             ProfileRepository.update(
                                 name = user.fullName,
                                 email = user.email,
-                                phone = user.phoneNumber
+                                phone = user.phoneNumber,
+                                upiId = user.upiId ?: ""
                             )
                             profileLoadError = ""
                         }
@@ -105,6 +107,9 @@ fun ProfileScreen(onBack: () -> Unit, onCategories: () -> Unit, onLogout: () -> 
     var email by remember(profile.email) { mutableStateOf(profile.email) }
     var phone by remember(ProfileRepository.profile.collectAsState().value.phone) { mutableStateOf(
         ProfileRepository.profile.value.phone) }
+    var upiId by remember(profile.upiId) {
+        mutableStateOf(profile.upiId)
+    }
     var error by remember { mutableStateOf("") }
     var showPassword by remember { mutableStateOf(false) }
     var oldPassword by remember { mutableStateOf("") }
@@ -183,6 +188,14 @@ fun ProfileScreen(onBack: () -> Unit, onCategories: () -> Unit, onLogout: () -> 
                         OutlinedTextField(name, { name = it; error = "" }, label = { Text("Full name") }, singleLine = true, modifier = Modifier.fillMaxWidth())
                         OutlinedTextField(email, { email = it; error = "" }, label = { Text("Email address") }, singleLine = true, modifier = Modifier.fillMaxWidth())
                         OutlinedTextField(phone, { phone = it.filter { c -> c.isDigit() || c == '+' }.take(14) }, label = { Text("Phone number") }, singleLine = true, modifier = Modifier.fillMaxWidth())
+                        OutlinedTextField(
+                            value = upiId,
+                            onValueChange = { upiId = it },
+                            label = { Text("UPI ID (Optional)") },
+                            placeholder = { Text("example@oksbi") },
+                            modifier = Modifier.fillMaxWidth(),
+                            singleLine = true
+                        )
                         if (error.isNotBlank()) Text(error, color = MaterialTheme.colorScheme.error)
                         Button(
                             onClick = {
@@ -207,7 +220,8 @@ fun ProfileScreen(onBack: () -> Unit, onCategories: () -> Unit, onLogout: () -> 
                                                     UpdateProfileRequest(
                                                         fullName = name.trim(),
                                                         email = email.trim(),
-                                                        phoneNumber = phone.trim()
+                                                        phoneNumber = phone.trim(),
+                                                        upiId = upiId.trim().takeIf { it.isNotEmpty() }
                                                     )
                                                 )
 
@@ -218,12 +232,14 @@ fun ProfileScreen(onBack: () -> Unit, onCategories: () -> Unit, onLogout: () -> 
                                                     ProfileRepository.update(
                                                         name = updatedUser.fullName,
                                                         email = updatedUser.email,
-                                                        phone = updatedUser.phoneNumber
+                                                        phone = updatedUser.phoneNumber,
+                                                        upiId = updatedUser.upiId ?: ""
                                                     )
 
                                                     name = updatedUser.fullName
                                                     email = updatedUser.email
                                                     phone = updatedUser.phoneNumber
+                                                    upiId = updatedUser.upiId ?: ""
 
                                                     editing = false
                                                     successMessage = "Profile updated successfully"
@@ -258,6 +274,7 @@ fun ProfileScreen(onBack: () -> Unit, onCategories: () -> Unit, onLogout: () -> 
                         ProfileLine("Name", profile.name)
                         ProfileLine("Email", profile.email)
                         ProfileLine("Phone", profile.phone.ifBlank { "Not added" })
+                        ProfileLine("UPI ID", profile.upiId.ifBlank { "Not added" })
                     }
                     if (successMessage.isNotBlank()) {
                         Surface(

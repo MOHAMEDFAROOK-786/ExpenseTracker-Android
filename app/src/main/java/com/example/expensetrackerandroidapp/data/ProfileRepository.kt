@@ -8,7 +8,8 @@ import kotlinx.coroutines.flow.StateFlow
 data class UserProfile(
     val name: String,
     val email: String,
-    val phone: String
+    val phone: String,
+    val upiId: String = ""
 )
 
 object ProfileRepository {
@@ -20,9 +21,10 @@ object ProfileRepository {
 
     private val _profile = MutableStateFlow(
         UserProfile(
-            "ProfileRepository.profile.name",
-            "ProfileRepository.profile.email",
-            "ProfileRepository.profile.value.phone"
+            "ExpensTrack User",
+            "user@example.com",
+            "",
+            ""
         )
     )
 
@@ -42,11 +44,13 @@ object ProfileRepository {
         )
 
         _profile.value = UserProfile(
-            prefs.getString("name", "ProfileRepository.profile.name")
+            prefs.getString("name", "ExpensTrack User")
                 ?: "ExpensTrack User",
-            prefs.getString("email", "ProfileRepository.profile.email")
+            prefs.getString("email", "user@example.com")
                 ?: "user@example.com",
-            prefs.getString("phone", "ProfileRepository.profile.value.phone")
+            prefs.getString("phone", "")
+                ?: "",
+            prefs.getString("upiId", "")
                 ?: ""
         )
 
@@ -83,11 +87,17 @@ object ProfileRepository {
     }
 
     @Synchronized
-    fun update(name: String, email: String, phone: String) {
+    fun update(
+        name: String,
+        email: String,
+        phone: String,
+        upiId: String = _profile.value.upiId
+    ) {
         val updated = UserProfile(
             name.trim(),
             email.trim(),
-            phone.trim()
+            phone.trim(),
+            upiId.trim()
         )
 
         _profile.value = updated
@@ -100,6 +110,7 @@ object ProfileRepository {
                 .putString("name", updated.name)
                 .putString("email", updated.email)
                 .putString("phone", updated.phone)
+                .putString("upiId", updated.upiId)
                 .apply()
         }
     }

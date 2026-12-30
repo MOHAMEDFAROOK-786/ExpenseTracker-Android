@@ -7,7 +7,7 @@ import retrofit2.HttpException
 
 object ApiErrorHandler {
 
-    fun getErrorMessage(exception: Throwable): String {
+    fun getErrorMessage(exception: Throwable?): String {
         return when (exception) {
             is SocketTimeoutException ->
                 "Request timed out. Please try again."

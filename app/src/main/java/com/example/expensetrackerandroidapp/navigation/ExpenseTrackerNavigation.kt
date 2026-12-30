@@ -252,7 +252,7 @@ fun ExpenseTrackerNavigation(
                 groupId = entry.arguments?.getString("groupId").orEmpty(),
                 onBack = { navController.popBackStack() },
                 openSettlementDetails =
-                    entry.arguments?.getBoolean("openSettlementDetails") ?: false
+                    entry.arguments?.getBoolean("openSettlementDetails") ?: false,
             )
         }
         composable(AppRoutes.SPLIT_EXPENSE) { DestinationPlaceholder("Split Expense") }

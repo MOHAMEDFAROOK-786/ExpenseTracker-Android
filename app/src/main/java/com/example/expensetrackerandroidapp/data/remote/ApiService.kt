@@ -92,14 +92,17 @@ data class UserProfileResponse(
     val id: Long,
     val fullName: String,
     val email: String,
-    val phoneNumber: String
+    val phoneNumber: String,
+    val upiId: String? = null
 )
 
 // Update profile request
 data class UpdateProfileRequest(
     val fullName: String,
     val email: String,
-    val phoneNumber: String
+    val phoneNumber: String,
+    val upiId: String? = null
+
 )
 
 // Transaction request
@@ -180,7 +183,8 @@ data class GroupMemberResponse(
     val fullName: String,
     val email: String,
     val phoneNumber: String?,
-    val role: String
+    val role: String,
+    val upiId: String? = null
 )
 // Member search suggestion
 data class MemberSuggestionResponse(
