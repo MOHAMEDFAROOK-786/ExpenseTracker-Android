@@ -1,7 +1,8 @@
+
 {
-  "latestVersionCode": 1,
-  "latestVersionName": "1.0",
-  "releaseNotes": "First official release of ExpensTrack.",
-  "apkUrl": "https://github.com/MOHAMEDFAROOK-786/ExpenseTracker-Android/releases/download/v1.0.0/app-release.apk",
+  "latestVersionCode": 3,
+  "latestVersionName": "1.2.0",
+  "releaseNotes": "ExpensTrack v1.2.0 with UPI payment features and improvements.",
+  "apkUrl": "https://github.com/MOHAMEDFAROOK-786/ExpenseTracker-Android/releases/download/v1.2.0/app-release.apk",
   "forceUpdate": false
 }
